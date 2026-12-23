@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Dinet.Api/Dinet.Api.csproj" />
+    <Project Path="src/Dinet.Application/Dinet.Application.csproj" />
+    <Project Path="src/Dinet.Domain/Dinet.Domain.csproj" />
+    <Project Path="src/Dinet.Infrastructure/Dinet.Infrastructure.csproj" />
+  </Folder>
+</Solution>
