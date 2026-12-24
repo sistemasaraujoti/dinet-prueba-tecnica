@@ -28,6 +28,7 @@ por almacén e ítem.
 
 Un solo script crea la base, las tablas, el índice, los catálogos semilla y los
 stored procedures.
+[dinet-prueba-tecnica](https://github.com/sistemasaraujoti/dinet-prueba-tecnica/tree/main)/[backend](https://github.com/sistemasaraujoti/dinet-prueba-tecnica/tree/main/backend)/database/Dinet.sql
 
 Se ingresó datos iniciales de prueba en el script.
 
@@ -58,14 +59,10 @@ Api             → controllers HTTP + manejo de errores
   `CorregirAsync`, `EliminarAsync`) y otra para consultas (`ConsultarAsync`,
   `ConsultarStockAsync`, `ListarTiposMovimientoAsync`, `ObtenerNotas`), sin
   MediatR ni buses de eventos.
-- **Todo el acceso a datos es por stored procedures** (prefijo `usp_dnt_`, según
-  pide el enunciado), vía Dapper. Los SP de consulta alias sus columnas
-  (`COD_ITEM_2 AS CodItem`, etc.) para que Dapper mapee directo a las entidades,
-  sin clases intermedias de traducción.
-- **Tablas agregadas** (sin tocar la clave primaria de `MOV_INVENTARIO`, que
-  viene dada): `STOCK_ALMACEN_ITEM` (saldo materializado por almacén/ítem,
+- **Todo el acceso a datos es por stored procedures** (prefijo `usp_dnt_`), con Dapper.
+- **Tablas agregadas**: `STOCK_ALMACEN_ITEM` (saldo materializado por almacén/ítem,
   mantenido transaccionalmente junto con cada movimiento), `TB_TIPO_MOVIMIENTO`
-  y `TB_TIPO_DOCUMENTO` (catálogos).
+  y `TB_TIPO_DOCUMENTO`.
 - **Índice** `INDICE_MOV_INVENTARIO_Filtros` sobre `(FECHA_TRANSACCION, TIPO_MOVIMIENTO, NRO_DOCUMENTO)`,
   con columnas incluidas, para que la consulta paginada siga rindiendo con
   cientos de miles de filas.
@@ -79,35 +76,23 @@ Api             → controllers HTTP + manejo de errores
 
 - **Registrar**: bloquea Salidas y Transferencias si no hay stock suficiente en
   el almacén de origen.
-- **Corregir**: no valida el stock disponible al cambiar la cantidad de un
-  movimiento existente — se asumió que corregir es una operación administrativa
-  inmediata, priorizando poder arreglar errores de captura por sobre
-  bloquearlos.
+- **Actualizar**: modifica cambios en los movimientos como entradas, salidas y
+  transferencias, actualizando también el stock disponible en `STOCK_ALMACEN_ITEM`.
 - **Eliminar**: bloquea si revertir el movimiento dejaría el stock negativo
-  (aplica a Entradas, y al lado destino de una Transferencia). Es la pregunta que
-  el propio enunciado deja abierta como ejemplo ("qué pasa si se elimina una
-  entrada cuyo stock ya salió").
-- `ALMACEN_DESTINO` es obligatorio solo para Transferencias, y no debe venir en
-  Entradas/Salidas.
+  (aplica a Entradas, y al lado destino de una Transferencia).
+- `ALMACEN_DESTINO` es obligatorio solo para Transferencias.
 - `CANTIDAD` siempre debe ser mayor a cero, y los campos que forman la clave
   primaria no pueden quedar vacíos.
 - El stock disponible se mantiene en una tabla materializada, actualizada en la
-  misma transacción que cada movimiento — nunca se calcula sumando
-  `MOV_INVENTARIO` al vuelo, por rendimiento con tablas grandes.
-- `DOC_REF_1..5` no tienen ninguna regla de negocio definida en el enunciado;
-  quedan como campos libres opcionales. El frontend no expone su edición (se
-  evaluó que no aportaban a la UX), pero preserva el valor existente de
-  `DOC_REF_1` al corregir un movimiento que ya lo tuviera.
-- `ObtenerNotas` devuelve la lista fija `{"A", "B", "C"}` tal como lo pide el
-  enunciado, sin ninguna regla de negocio real detrás.
+  misma transacción de cada movimiento.
 
 ---
 
 ## Uso de herramientas de IA
 
-Usé **Claude Code** durante toda la construcción de este proyecto:
-para análisis de las tablas complementarias respecto al enunciado y qué tipo de
-información podía ser ingresada para hacer pruebas en MOV_INVENTARIO y STOCK_ALMACEN_ITEM.
+Usé **Claude Code**, para análisis de las tablas complementarias respecto al
+enunciado y qué tipo de información podía ser ingresada en las tablas para
+hacer pruebas en MOV_INVENTARIO y STOCK_ALMACEN_ITEM.
 
 El patrón que se usó es CQRS en el backend.
 
